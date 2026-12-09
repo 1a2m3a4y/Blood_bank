@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
-const { createLogger, createErrorHandler } = require('@bloodlink/shared');
+const { createLogger, createErrorHandler, requestLogger } = require('@bloodlink/shared');
 const { gatewayAuth } = require('./middleware/auth');
 const { getServiceTargets, mountProxies } = require('./routes/proxy');
 
@@ -9,6 +9,7 @@ function createGatewayApp({ targets, logger, rateLimitMax = 100 } = {}) {
   const app = express();
   const log = logger || createLogger('gateway');
 
+  app.use(requestLogger(log));
   app.use(cors());
   app.use(
     rateLimit({

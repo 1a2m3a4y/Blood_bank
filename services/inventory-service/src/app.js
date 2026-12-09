@@ -1,5 +1,5 @@
 const express = require('express');
-const { createLogger, createErrorHandler } = require('@bloodlink/shared');
+const { createLogger, createErrorHandler, requestLogger } = require('@bloodlink/shared');
 const { InventoryService } = require('./services/inventoryService');
 const { createInventoryController } = require('./controllers/inventoryController');
 const { createInventoryRouter } = require('./routes/inventoryRoutes');
@@ -8,6 +8,7 @@ function createApp({ inventoryRepo, eventBus = null, logger } = {}) {
   const app = express();
   const log = logger || createLogger('inventory-service');
 
+  app.use(requestLogger(log));
   app.use(express.json());
 
   app.get('/health', (_req, res) => {

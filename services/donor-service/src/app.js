@@ -1,5 +1,5 @@
 const express = require('express');
-const { createLogger, createErrorHandler } = require('@bloodlink/shared');
+const { createLogger, createErrorHandler, requestLogger } = require('@bloodlink/shared');
 const { DonorService } = require('./services/donorService');
 const { createDonorController } = require('./controllers/donorController');
 const { createDonorRouter } = require('./routes/donorRoutes');
@@ -8,6 +8,7 @@ function createApp({ donorRepo, eventBus = null, logger } = {}) {
   const app = express();
   const log = logger || createLogger('donor-service');
 
+  app.use(requestLogger(log));
   app.use(express.json());
 
   app.get('/health', (_req, res) => {

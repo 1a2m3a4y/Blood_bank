@@ -1,6 +1,7 @@
 const constants = require('./constants');
 const errors = require('./errors');
 const { createLogger } = require('./logger');
+const { requestLogger } = require('./httpLogger');
 const pagination = require('./pagination');
 const authMiddleware = require('./authMiddleware');
 const { runMigrations } = require('./migrate');
@@ -10,6 +11,7 @@ module.exports = {
   ...constants,
   ...errors,
   createLogger,
+  requestLogger,
   ...pagination,
   ...authMiddleware,
   runMigrations,

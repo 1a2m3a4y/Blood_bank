@@ -1,5 +1,5 @@
 const express = require('express');
-const { createLogger, createErrorHandler } = require('@bloodlink/shared');
+const { createLogger, createErrorHandler, requestLogger } = require('@bloodlink/shared');
 const { AuthService } = require('./services/authService');
 const { createAuthController } = require('./controllers/authController');
 const { createAuthRouter, createAdminRouter } = require('./routes/authRoutes');
@@ -8,6 +8,7 @@ function createApp({ userRepo, logger, commitmentChecker, eventBus } = {}) {
   const app = express();
   const log = logger || createLogger('identity-service');
 
+  app.use(requestLogger(log));
   app.use(express.json());
 
   app.get('/health', (_req, res) => {
