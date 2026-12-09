@@ -1,0 +1,279 @@
+services:
+  identity-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bloodlink
+      POSTGRES_PASSWORD: bloodlink
+      POSTGRES_DB: identity_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - identity_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloodlink -d identity_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  donor-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bloodlink
+      POSTGRES_PASSWORD: bloodlink
+      POSTGRES_DB: donor_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - donor_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloodlink -d donor_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  inventory-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bloodlink
+      POSTGRES_PASSWORD: bloodlink
+      POSTGRES_DB: inventory_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - inventory_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloodlink -d inventory_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  request-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bloodlink
+      POSTGRES_PASSWORD: bloodlink
+      POSTGRES_DB: request_db
+    ports:
+      - "5436:5432"
+    volumes:
+      - request_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloodlink -d request_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  notification-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bloodlink
+      POSTGRES_PASSWORD: bloodlink
+      POSTGRES_DB: notification_db
+    ports:
+      - "5437:5432"
+    volumes:
+      - notification_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloodlink -d notification_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-bloodlink}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-bloodlink-local-mq-password}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - ./infra/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: services/identity-service/Dockerfile
+    environment:
+      PORT: 3001
+      DATABASE_URL: ${IDENTITY_DATABASE_URL:-postgres://bloodlink:bloodlink@identity-db:5432/identity_db}
+      JWT_SECRET: ${JWT_SECRET:-bloodlink-dev-super-secret-change-in-production}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-bloodlink-dev-refresh-secret-change-in-production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_USER:-bloodlink}:${RABBITMQ_PASSWORD:-bloodlink-local-mq-password}@rabbitmq:5672}
+      DONOR_SERVICE_URL: http://donor-service:3002
+      REQUEST_SERVICE_URL: http://request-service:3004
+      SERVICE_INTERNAL_TOKEN: ${SERVICE_INTERNAL_TOKEN:-bloodlink-local-internal-service-token}
+      BOOTSTRAP_ADMIN_KEY: ${BOOTSTRAP_ADMIN_KEY:-bloodlink-local-bootstrap-key}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${IDENTITY_HOST_PORT:-3011}:3001"
+    depends_on:
+      identity-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  donor-service:
+    build:
+      context: .
+      dockerfile: services/donor-service/Dockerfile
+    environment:
+      PORT: 3002
+      DATABASE_URL: ${DONOR_DATABASE_URL:-postgres://bloodlink:bloodlink@donor-db:5432/donor_db}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_USER:-bloodlink}:${RABBITMQ_PASSWORD:-bloodlink-local-mq-password}@rabbitmq:5672}
+      JWT_SECRET: ${JWT_SECRET:-bloodlink-dev-super-secret-change-in-production}
+      SERVICE_INTERNAL_TOKEN: ${SERVICE_INTERNAL_TOKEN:-bloodlink-local-internal-service-token}
+      DONOR_WAITING_DAYS: ${DONOR_WAITING_DAYS:-90}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3002:3002"
+    depends_on:
+      donor-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3002/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: services/inventory-service/Dockerfile
+    environment:
+      PORT: 3003
+      DATABASE_URL: ${INVENTORY_DATABASE_URL:-postgres://bloodlink:bloodlink@inventory-db:5432/inventory_db}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_USER:-bloodlink}:${RABBITMQ_PASSWORD:-bloodlink-local-mq-password}@rabbitmq:5672}
+      JWT_SECRET: ${JWT_SECRET:-bloodlink-dev-super-secret-change-in-production}
+      SERVICE_INTERNAL_TOKEN: ${SERVICE_INTERNAL_TOKEN:-bloodlink-local-internal-service-token}
+      UNIT_WHOLE_BLOOD_EXPIRY_DAYS: ${UNIT_WHOLE_BLOOD_EXPIRY_DAYS:-35}
+      UNIT_EXPIRING_WARNING_DAYS: ${UNIT_EXPIRING_WARNING_DAYS:-7}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3003:3003"
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3003/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  request-service:
+    build:
+      context: .
+      dockerfile: services/request-service/Dockerfile
+    environment:
+      PORT: 3004
+      DATABASE_URL: ${REQUEST_DATABASE_URL:-postgres://bloodlink:bloodlink@request-db:5432/request_db}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_USER:-bloodlink}:${RABBITMQ_PASSWORD:-bloodlink-local-mq-password}@rabbitmq:5672}
+      JWT_SECRET: ${JWT_SECRET:-bloodlink-dev-super-secret-change-in-production}
+      SERVICE_INTERNAL_TOKEN: ${SERVICE_INTERNAL_TOKEN:-bloodlink-local-internal-service-token}
+      DONOR_SERVICE_URL: http://donor-service:3002
+      INVENTORY_SERVICE_URL: http://inventory-service:3003
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3004:3004"
+    depends_on:
+      request-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3004/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    environment:
+      PORT: 3005
+      DATABASE_URL: ${NOTIFICATION_DATABASE_URL:-postgres://bloodlink:bloodlink@notification-db:5432/notification_db}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_USER:-bloodlink}:${RABBITMQ_PASSWORD:-bloodlink-local-mq-password}@rabbitmq:5672}
+      JWT_SECRET: ${JWT_SECRET:-bloodlink-dev-super-secret-change-in-production}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-noreply@bloodlink.local}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3005:3005"
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3005/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    environment:
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-bloodlink-dev-super-secret-change-in-production}
+      IDENTITY_SERVICE_URL: http://identity-service:3001
+      SERVICE_INTERNAL_TOKEN: ${SERVICE_INTERNAL_TOKEN:-bloodlink-local-internal-service-token}
+      DONOR_SERVICE_URL: http://donor-service:3002
+      INVENTORY_SERVICE_URL: http://inventory-service:3003
+      REQUEST_SERVICE_URL: http://request-service:3004
+      NOTIFICATION_SERVICE_URL: http://notification-service:3005
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${GATEWAY_HOST_PORT:-3010}:3000"
+    depends_on:
+      identity-service:
+        condition: service_healthy
+      donor-service:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
+      request-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  identity_pgdata:
+  donor_pgdata:
+  inventory_pgdata:
+  request_pgdata:
+  notification_pgdata:
+  rabbitmq_data:

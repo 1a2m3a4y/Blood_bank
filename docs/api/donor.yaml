@@ -1,0 +1,102 @@
+openapi: 3.0.3
+info:
+  title: BloodLink Donor Service API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api/donors
+paths:
+  /:
+    post:
+      summary: Register donor profile with explicit consent
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Donor registered }
+    get:
+      summary: Search donors by bloodGroup and city
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: bloodGroup
+          schema: { type: string }
+        - in: query
+          name: city
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer }
+        - in: query
+          name: limit
+          schema: { type: integer, maximum: 100 }
+      responses:
+        '200': { description: Paginated donors }
+  /{id}:
+    get:
+      summary: Get donor profile
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Donor profile }
+        '403': { description: Forbidden }
+    patch:
+      summary: Update donor profile or availability
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Updated donor }
+    delete:
+      summary: Soft-delete donor profile
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Donor deactivated }
+  /{id}/donations:
+    post:
+      summary: Record a blood donation
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201': { description: Donation recorded }
+        '400': { description: DONOR_NOT_ELIGIBLE }
+    get:
+      summary: List donor donation history
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Paginated donations }
+  /{id}/eligibility:
+    get:
+      summary: Check donor eligibility
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Eligibility status }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

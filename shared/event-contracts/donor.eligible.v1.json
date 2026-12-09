@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "donor.eligible.v1",
+  "type": "object",
+  "required": ["event_id", "occurred_at", "version", "payload"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "type": "string", "const": "donor.eligible" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "version": { "type": "string" },
+    "payload": {
+      "type": "object",
+      "required": ["donor_id", "user_id", "blood_group", "eligible_since"],
+      "properties": {
+        "donor_id": { "type": "string", "format": "uuid" },
+        "user_id": { "type": "string", "format": "uuid" },
+        "blood_group": { "type": "string", "enum": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] },
+        "eligible_since": { "type": "string", "format": "date" }
+      }
+    }
+  }
+}

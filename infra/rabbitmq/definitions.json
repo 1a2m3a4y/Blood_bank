@@ -1,0 +1,104 @@
+{
+  "rabbit_version": "3.13.0",
+  "vhosts": [
+    { "name": "/" }
+  ],
+  "exchanges": [
+    {
+      "name": "bloodlink.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "bloodlink.dlx",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "bloodlink.dead-letters",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "request.unit-events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "bloodlink.dlx"
+      }
+    },
+    {
+      "name": "inventory.match-events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "bloodlink.dlx"
+      }
+    },
+    {
+      "name": "notification.all",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "bloodlink.dlx"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "bloodlink.dlx",
+      "vhost": "/",
+      "destination": "bloodlink.dead-letters",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "bloodlink.events",
+      "vhost": "/",
+      "destination": "request.unit-events",
+      "destination_type": "queue",
+      "routing_key": "unit.*",
+      "arguments": {}
+    },
+    {
+      "source": "bloodlink.events",
+      "vhost": "/",
+      "destination": "inventory.match-events",
+      "destination_type": "queue",
+      "routing_key": "match.*",
+      "arguments": {}
+    },
+    {
+      "source": "bloodlink.events",
+      "vhost": "/",
+      "destination": "inventory.match-events",
+      "destination_type": "queue",
+      "routing_key": "request.created",
+      "arguments": {}
+    },
+    {
+      "source": "bloodlink.events",
+      "vhost": "/",
+      "destination": "notification.all",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    }
+  ]
+}

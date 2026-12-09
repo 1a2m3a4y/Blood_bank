@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "match.created.v1",
+  "type": "object",
+  "required": ["event_id", "occurred_at", "version", "payload"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "type": "string", "const": "match.created" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "version": { "type": "string" },
+    "payload": {
+      "type": "object",
+      "required": ["match_id", "request_id", "blood_group", "urgency"],
+      "properties": {
+        "match_id": { "type": "string", "format": "uuid" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "donor_id": { "type": ["string", "null"] },
+        "donor_user_id": { "type": ["string", "null"] },
+        "unit_id": { "type": ["string", "null"] },
+        "blood_group": { "type": "string", "enum": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] },
+        "urgency": { "type": "string", "enum": ["CRITICAL", "URGENT", "ROUTINE"] },
+        "expires_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

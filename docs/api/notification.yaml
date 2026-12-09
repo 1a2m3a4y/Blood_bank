@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info:
+  title: BloodLink Notification Service API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api/notifications
+paths:
+  /:
+    get:
+      summary: List own notifications
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Paginated notifications }
+  /{id}/read:
+    patch:
+      summary: Mark a notification as read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Notification marked as read }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

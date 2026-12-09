@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: BloodLink Request & Matching Service API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api/requests
+paths:
+  /:
+    post:
+      summary: Post an emergency blood request (supports Idempotency-Key)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+      responses:
+        '201': { description: Request created and matching executed }
+        '200': { description: Idempotent replay of existing request }
+    get:
+      summary: List blood requests
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        '200': { description: Paginated requests }
+  /{id}:
+    get:
+      summary: Get blood request by ID
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Blood request }
+    patch:
+      summary: Update urgency or quantity before fulfilment
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Request updated }
+    delete:
+      summary: Cancel a blood request
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Request cancelled }
+  /{id}/matches:
+    get:
+      summary: List candidate units and donors matched to a request
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Matches list }
+  /matches/{id}/accept:
+    post:
+      summary: Donor accepts a match invitation
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Match accepted }
+  /matches/{id}/decline:
+    post:
+      summary: Donor declines a match invitation
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Match declined }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "request.fulfilled.v1",
+  "type": "object",
+  "required": ["event_id", "occurred_at", "version", "payload"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "type": "string", "const": "request.fulfilled" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "version": { "type": "string" },
+    "payload": {
+      "type": "object",
+      "required": ["request_id", "hospital_id", "blood_group", "quantity"],
+      "properties": {
+        "request_id": { "type": "string", "format": "uuid" },
+        "hospital_id": { "type": "string", "format": "uuid" },
+        "blood_group": { "type": "string", "enum": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] },
+        "quantity": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

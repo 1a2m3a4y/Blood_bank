@@ -1,0 +1,63 @@
+openapi: 3.0.3
+info:
+  title: BloodLink Inventory Service API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api/units
+paths:
+  /:
+    post:
+      summary: Add a blood unit
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Blood unit added }
+    get:
+      summary: List blood units by bloodGroup and status
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: bloodGroup
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string, enum: [AVAILABLE, RESERVED, USED, EXPIRED, DISCARDED] }
+      responses:
+        '200': { description: Paginated blood units }
+  /{id}:
+    get:
+      summary: Get blood unit details
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Blood unit }
+    patch:
+      summary: Update blood unit status with optimistic locking version
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Updated blood unit }
+        '409': { description: Stale version conflict }
+    delete:
+      summary: Soft-delete blood unit (audit logged)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Unit soft-deleted }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

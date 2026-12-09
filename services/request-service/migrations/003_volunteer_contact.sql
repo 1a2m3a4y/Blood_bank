@@ -1,0 +1,3 @@
+ALTER TABLE volunteers ADD COLUMN IF NOT EXISTS donor_name TEXT;
+ALTER TABLE volunteers ADD COLUMN IF NOT EXISTS donor_phone TEXT;
+ALTER TABLE volunteers ADD COLUMN IF NOT EXISTS donor_city TEXT;

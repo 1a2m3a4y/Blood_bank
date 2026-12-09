@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "unit.expired.v1",
+  "type": "object",
+  "required": ["event_id", "occurred_at", "version", "payload"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "type": "string", "const": "unit.expired" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "version": { "type": "string" },
+    "payload": {
+      "type": "object",
+      "required": ["unit_id", "blood_group", "expires_on", "bank_id"],
+      "properties": {
+        "unit_id": { "type": "string", "format": "uuid" },
+        "blood_group": { "type": "string", "enum": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] },
+        "expires_on": { "type": "string", "format": "date" },
+        "bank_id": { "type": "string" }
+      }
+    }
+  }
+}

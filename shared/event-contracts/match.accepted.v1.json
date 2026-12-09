@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "match.accepted.v1",
+  "type": "object",
+  "required": ["event_id", "occurred_at", "version", "payload"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "type": "string", "const": "match.accepted" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "version": { "type": "string" },
+    "payload": {
+      "type": "object",
+      "required": ["match_id", "request_id"],
+      "properties": {
+        "match_id": { "type": "string", "format": "uuid" },
+        "request_id": { "type": "string", "format": "uuid" },
+        "donor_id": { "type": ["string", "null"] },
+        "unit_id": { "type": ["string", "null"] },
+        "hospital_id": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

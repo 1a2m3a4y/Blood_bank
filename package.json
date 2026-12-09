@@ -1,0 +1,25 @@
+{
+  "name": "bloodlink",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BloodLink: Blood Donation and Emergency Matching Microservices Prototype",
+  "workspaces": [
+    "shared",
+    "gateway",
+    "services/identity-service",
+    "services/donor-service",
+    "services/inventory-service",
+    "services/request-service",
+    "services/notification-service",
+    "frontend"
+  ],
+  "scripts": {
+    "test": "npm --workspace=shared test && npm --workspace=services/identity-service test && npm --workspace=services/donor-service test && npm --workspace=services/inventory-service test && npm --workspace=services/request-service test && npm --workspace=services/notification-service test && npm --workspace=gateway test",
+    "test:e2e": "jest tests/e2e",
+    "seed": "node scripts/seed.js"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  }
+}
