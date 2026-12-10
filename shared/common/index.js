@@ -6,6 +6,7 @@ const pagination = require('./pagination');
 const authMiddleware = require('./authMiddleware');
 const { runMigrations } = require('./migrate');
 const rabbitmq = require('./rabbitmq');
+const { registerWithEureka, createEurekaDiscovery } = require('./eureka');
 
 module.exports = {
   ...constants,
@@ -16,4 +17,6 @@ module.exports = {
   ...authMiddleware,
   runMigrations,
   ...rabbitmq,
+  registerWithEureka,
+  createEurekaDiscovery,
 };

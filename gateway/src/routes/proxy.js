@@ -11,23 +11,24 @@ function getServiceTargets(overrides = {}) {
   };
 }
 
-function mountProxies(app, targets) {
+function mountProxies(app, targets, discovery) {
   const routes = [
-    { prefix: '/api/auth', target: targets.identity },
-    { prefix: '/api/admin', target: targets.identity },
-    { prefix: '/api/donors', target: targets.donor },
-    { prefix: '/api/units', target: targets.inventory },
-    { prefix: '/api/requests', target: targets.request },
-    { prefix: '/api/bank', target: targets.request },
-    { prefix: '/api/donor', target: targets.request },
-    { prefix: '/api/notifications', target: targets.notification },
+    { prefix: '/api/auth', service: 'identity-service', target: targets.identity },
+    { prefix: '/api/admin', service: 'identity-service', target: targets.identity },
+    { prefix: '/api/donors', service: 'donor-service', target: targets.donor },
+    { prefix: '/api/units', service: 'inventory-service', target: targets.inventory },
+    { prefix: '/api/requests', service: 'request-service', target: targets.request },
+    { prefix: '/api/bank', service: 'request-service', target: targets.request },
+    { prefix: '/api/donor', service: 'request-service', target: targets.request },
+    { prefix: '/api/notifications', service: 'notification-service', target: targets.notification },
   ];
 
-  for (const { prefix, target } of routes) {
+  for (const { prefix, service, target } of routes) {
     app.use(
       prefix,
       createProxyMiddleware({
         target,
+        ...(discovery ? { router: () => discovery.resolveService(service) || target } : {}),
         changeOrigin: true,
         pathRewrite: (path) => `${prefix}${path}`,
       })

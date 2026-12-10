@@ -1,5 +1,5 @@
 const path = require('path');
-const { createLogger, runMigrations, EventBus } = require('@bloodlink/shared');
+const { createLogger, runMigrations, EventBus, registerWithEureka } = require('@bloodlink/shared');
 const config = require('./config');
 const { createPool } = require('./models/db');
 const { NotificationRepository } = require('./repositories/notificationRepository');
@@ -39,10 +39,12 @@ async function start() {
   const server = app.listen(config.port, () => {
     logger.info({ port: config.port }, 'Notification service listening');
   });
+  const eureka = registerWithEureka({ serviceName: 'notification-service', port: config.port, logger });
 
   const shutdown = async () => {
     clearInterval(purgeTimer);
     server.close();
+    await eureka.stop();
     await eventBus.close();
     await pool.end();
     process.exit(0);

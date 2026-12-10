@@ -1,11 +1,17 @@
 const express = require('express');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
-const { createLogger, createErrorHandler, requestLogger } = require('@bloodlink/shared');
+const {
+  createLogger,
+  createErrorHandler,
+  requestLogger,
+  registerWithEureka,
+  createEurekaDiscovery,
+} = require('@bloodlink/shared');
 const { gatewayAuth } = require('./middleware/auth');
 const { getServiceTargets, mountProxies } = require('./routes/proxy');
 
-function createGatewayApp({ targets, logger, rateLimitMax = 100 } = {}) {
+function createGatewayApp({ targets, logger, rateLimitMax = 100, discovery } = {}) {
   const app = express();
   const log = logger || createLogger('gateway');
 
@@ -31,7 +37,7 @@ function createGatewayApp({ targets, logger, rateLimitMax = 100 } = {}) {
   });
 
   app.use(gatewayAuth);
-  mountProxies(app, getServiceTargets(targets));
+  mountProxies(app, getServiceTargets(targets), discovery);
 
   app.use(createErrorHandler(log));
   return app;
@@ -40,10 +46,20 @@ function createGatewayApp({ targets, logger, rateLimitMax = 100 } = {}) {
 if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
   const log = createLogger('gateway');
-  const app = createGatewayApp({ logger: log });
-  app.listen(port, () => {
+  const discovery = createEurekaDiscovery({ logger: log });
+  const app = createGatewayApp({ logger: log, discovery });
+  const server = app.listen(port, () => {
     log.info({ port }, 'API Gateway listening');
   });
+  const eureka = registerWithEureka({ serviceName: 'gateway', port, logger: log });
+  const shutdown = async () => {
+    server.close();
+    await discovery.stop();
+    await eureka.stop();
+    process.exit(0);
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 module.exports = { createGatewayApp };

@@ -17,6 +17,7 @@ BloodLink is a web application for coordinating blood donation requests between 
 - [Events and background work](#events-and-background-work)
 - [Development commands](#development-commands)
 - [Project structure](#project-structure)
+- [Student project guide](README_STUDENT_GUIDE.md)
 - [Related documentation](#related-documentation)
 
 ## Technology stack
@@ -41,15 +42,16 @@ The browser sends API calls to one gateway. The gateway authenticates protected 
 
 | Service | Container port | Host port | Database | Responsibility |
 |---|---:|---:|---|---|
-| API Gateway | 3000 | 3010 by default | — | JWT/session checks, request routing, CORS, rate limiting |
+| API Gateway | 3000 | 3010 by default | — | JWT/session checks, Eureka-based service routing with Compose URL fallback, CORS, rate limiting |
 | Identity | 3001 | 3011 by default | `identity_db` | Accounts, passwords, roles, facilities, verification, audit logs |
 | Donor | 3002 | 3002 | `donor_db` | Donor profiles, consent, eligibility, donation history |
 | Inventory | 3003 | 3003 | `inventory_db` | Blood units, stock status, allocation, expiry |
 | Request and Matching | 3004 | 3004 | `request_db` | Hospital requests, bank review, donor offers, compatibility and matching |
 | Notification | 3005 | 3005 | `notification_db` | User notifications, email delivery, event de-duplication |
+| Eureka Registry | 8761 | 8761 by default | — | Service registration and discovery dashboard |
 | Frontend | 5173 (Vite) | 5173 | — | Browser application; run separately in development |
 
-PostgreSQL and RabbitMQ are also started by Compose. PostgreSQL host ports are 5433–5437 for the five service databases. RabbitMQ uses 5672 for AMQP and 15672 for its management UI.
+PostgreSQL, RabbitMQ, and Eureka are also started by Compose. Eureka is available at [http://localhost:8761](http://localhost:8761). The gateway and backend services register their container addresses there; the gateway looks up registered service instances when forwarding API calls and falls back to the Compose service URL if the registry has no entry. Direct REST calls between backend services currently use Compose service URLs. PostgreSQL host ports are 5433–5437 for the five service databases. RabbitMQ uses 5672 for AMQP and 15672 for its management UI.
 
 The backend service ports are internal to the Compose network. Browser API requests go through `http://localhost:3010`.
 
@@ -94,8 +96,16 @@ The seed script bootstraps an administrator and creates example hospitals, blood
 
 ```bash
 docker compose ps
-docker compose logs -f gateway identity-service donor-service inventory-service request-service notification-service
+docker compose logs -f eureka-server gateway identity-service donor-service inventory-service request-service notification-service
 ```
+
+Open the Eureka dashboard at [http://localhost:8761](http://localhost:8761) to see the registered services. To print the registry as JSON in another terminal:
+
+```bash
+curl -H 'Accept: application/json' http://localhost:8761/eureka/apps
+```
+
+The service containers log `Registered service with Eureka` after registration succeeds. Their heartbeat renewals run every 30 seconds. Eureka exposes its own readiness endpoint at `http://localhost:8761/actuator/health`.
 
 Health checks are available at `http://localhost:3010/health` for the gateway and at each service's internal `/health` route inside the Compose network.
 
@@ -117,7 +127,7 @@ Copy `.env.example` to `.env` before starting Compose. Important settings:
 
 | Variable | Purpose |
 |---|---|
-| `GATEWAY_HOST_PORT`, `IDENTITY_HOST_PORT` | Host ports for the gateway and identity service |
+| `GATEWAY_HOST_PORT`, `IDENTITY_HOST_PORT`, `EUREKA_HOST_PORT` | Host ports for the gateway, identity service, and Eureka dashboard |
 | `JWT_SECRET`, `JWT_REFRESH_SECRET` | Signing keys for access and refresh tokens; replace defaults outside local development |
 | `SERVICE_INTERNAL_TOKEN` | Shared token for service-only endpoints |
 | `BOOTSTRAP_ADMIN_KEY` | Key used by the seed script to create the first administrator |
@@ -295,6 +305,7 @@ Each backend workspace also provides `npm --workspace=services/<service> run dev
 ```text
 frontend/                    React/Vite web interface
 gateway/                     API gateway and proxy routes
+services/eureka-server/      Eureka service registry and dashboard
 services/identity-service/   Accounts, roles, facility administration
 services/donor-service/      Donor profiles and donation history
 services/inventory-service/ Blood-unit stock and allocation
@@ -309,6 +320,7 @@ tests/e2e/                   Cross-service end-to-end tests
 
 ## Related documentation
 
+- [Student project guide: stack, databases, microservices, and following data through APIs](README_STUDENT_GUIDE.md)
 - [Architecture notes](docs/architecture.md)
 - [Business rules](docs/business-rules.md)
 - [API specifications](docs/api/)

@@ -1,5 +1,5 @@
 const path = require('path');
-const { createLogger, runMigrations, EventBus } = require('@bloodlink/shared');
+const { createLogger, runMigrations, EventBus, registerWithEureka } = require('@bloodlink/shared');
 const config = require('./config');
 const { createPool } = require('./models/db');
 const { UserRepository } = require('./repositories/userRepository');
@@ -17,9 +17,11 @@ async function start() {
   const server = app.listen(config.port, () => {
     logger.info({ port: config.port }, 'Identity service listening');
   });
+  const eureka = registerWithEureka({ serviceName: 'identity-service', port: config.port, logger });
 
   const shutdown = async () => {
     server.close();
+    await eureka.stop();
     await eventBus.close();
     await pool.end();
     process.exit(0);
